@@ -1,0 +1,10 @@
+{
+  "_说明": "按 class_type + 标题关键字查找 H3 工作流里的节点，换工作流 JSON 时只需要改这里。title_contains 匹配 _meta.title。",
+  "first_image": {"class_type": "LoadImage", "title_contains": "首帧", "required": true},
+  "last_image": {"class_type": "LoadImage", "title_contains": "尾帧", "required": false},
+  "positive": {"class_type": "MiniMaxH3ImageToVideo", "title_contains": "正向", "required": true},
+  "i2v_nodes": {"class_type": "MiniMaxH3ImageToVideo", "all": true, "required": true},
+  "noise": {"class_type": "RandomNoise", "required": true},
+  "create_video": {"class_type": "CreateVideo", "required": true},
+  "save_video": {"class_type": "SaveVideo", "required": true}
+}

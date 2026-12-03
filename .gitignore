@@ -1,0 +1,58 @@
+# Local runtimes and dependency caches
+.venv/
+**/.venv/
+.uv-cache/
+**/.uv-cache/
+.uv-python/
+**/.uv-python/
+.runtime/
+**/.runtime/
+node_modules/
+**/node_modules/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+**/.pytest_cache/
+.pytest-tmp*/
+**/.pytest-tmp*/
+.test-browser/
+**/.test-browser/
+
+# Secrets and machine-local settings
+.env
+**/.env
+local_settings.json
+**/local_settings.json
+secrets.env
+*.pem
+*.key
+
+# Generated data, logs, build and test output
+logs/
+**/logs/
+workspace/
+**/workspace/
+*.log
+ai-video-studio/frontend/dist/
+**/test-results/
+**/playwright-report/
+bland/output/
+
+# Backups, archives and large reference media
+_backup_*/
+*.zip
+一些资料/
+视频的目录/
+
+# IDE, OS and temporary files
+.idea/
+**/.idea/
+.screenshots/
+.trae-html-share-packages/
+.DS_Store
+Thumbs.db
+*.tmp
+
+# Vendored third-party repositories with their own .git
+bland/vendor/

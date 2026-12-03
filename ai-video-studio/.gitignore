@@ -1,0 +1,14 @@
+.env
+.venv/
+.uv-cache/
+.uv-python/
+.runtime/
+.pytest_cache/
+.pytest-tmp*/
+.test-browser/
+logs/
+workspace/
+__pycache__/
+*.pyc
+.probe/
+local_settings.json

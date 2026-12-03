@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>AI 视频制作工作台</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">▶</div>
+      <div>
+        <h1>AI 视频制作工作台</h1>
+        <p>Claude 导演 · Codex 出图 · Seedance 成片</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <select id="projectSelect" aria-label="选择项目">
+        <option value="">选择项目…</option>
+      </select>
+      <button class="btn small" id="newProjectBtn" type="button">+ 新建项目</button>
+      <span class="health-dot" id="healthDot" title="服务状态"></span>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="director" type="button">导演台</button>
+    <button class="tab" data-tab="videos" type="button">视频预览</button>
+    <button class="tab" data-tab="voiceover" type="button">口播通道</button>
+    <button class="tab" data-tab="images" type="button">图片队列</button>
+    <button class="tab" data-tab="files" type="button">项目文件</button>
+    <button class="tab" data-tab="settings" type="button">设置与状态</button>
+    <button class="tab" data-tab="sop" type="button">SOP 手册</button>
+  </nav>
+
+  <main class="view">
+    <section id="tab-director" class="tab-panel active">
+      <div id="emptyDirector" class="empty">
+        <div class="empty-inner">
+          <div class="empty-kicker">LOCAL AI VIDEO STUDIO</div>
+          <h2>从一个想法开始，做出一支片子</h2>
+          <p>建一个项目，把想法告诉导演。它会先问清楚关键信息，再写故事、分镜、首尾帧、视频提示词；需要花钱的步骤会停下来等你批准。</p>
+          <button class="btn primary" id="emptyCreateBtn" type="button">新建第一个项目</button>
+        </div>
+      </div>
+
+      <div id="directorWorkspace" class="director-grid hidden">
+        <aside class="panel stages-panel">
+          <div class="panel-head"><h3>制作流程</h3><span id="stageProgress" class="muted"></span></div>
+          <div id="stageList" class="stage-list"></div>
+          <div id="stageCheckCard" class="stage-check hidden"></div>
+          <div class="project-card" id="projectMeta"></div>
+        </aside>
+
+        <section class="panel chat-panel">
+          <div class="panel-head">
+            <h3 id="chatTitle">导演台</h3>
+            <span id="chatProvider" class="muted"></span>
+          </div>
+          <div id="videoProviderBanner" class="provider-banner hidden"></div>
+          <div id="pendingCard"></div>
+          <div id="latestVideoCard" class="latest-video hidden"></div>
+          <div id="chatList" class="chat-list"></div>
+          <div class="composer">
+            <textarea id="chatInput" rows="2" placeholder="说出你的想法，或回答导演的问题…（Enter 发送，Shift+Enter 换行）"></textarea>
+            <button class="btn primary" id="sendBtn" type="button">发送</button>
+          </div>
+          <div class="composer-actions">
+            <button class="btn primary" id="nextBtn" type="button">下一步 →</button>
+            <button class="btn" id="runBtn" type="button">运行当前阶段</button>
+            <button class="btn hidden" id="skipImagesBtn" type="button">跳过图片继续</button>
+            <button class="btn hidden" id="approveBtn" type="button">批准并生成</button>
+            <span id="runStatus" class="muted"></span>
+          </div>
+        </section>
+
+        <aside class="panel info-panel">
+          <div class="panel-head"><h3>项目信息</h3></div>
+          <div id="projectInfo" class="info-block"></div>
+          <div class="panel-head" style="margin-top:22px"><h3>最近动作</h3></div>
+          <div id="eventList" class="event-list"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="tab-videos" class="tab-panel">
+      <div class="section-head">
+        <div>
+          <div class="kicker">VIDEO PREVIEW</div>
+          <h2>视频预览</h2>
+          <p class="muted">生成好的镜头片段和成片会出现在这里，播放器直接读取本地文件。</p>
+        </div>
+        <button class="btn" id="refreshVideosBtn" type="button">刷新</button>
+      </div>
+      <div id="videoPreviewList" class="video-list"></div>
+    </section>
+
+    <section id="tab-voiceover" class="tab-panel">
+      <div class="section-head">
+        <div>
+          <div class="kicker">VOICEOVER CHANNEL</div>
+          <h2>先口播，再让画面跟着你的声音走</h2>
+          <p class="muted">AI 生成 / 上传 / 录制口播 → 本地 Whisper 转写 → 导演按停顿拆镜头 → 生成画面 → 合成原声 → 自动写文案。</p>
+        </div>
+      </div>
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-head"><h3>AI 生成口播</h3><span id="ttsEngine" class="muted">正在检测语音引擎…</span></div>
+        <p class="muted">输入要读的文字，勾选几个声音，生成后试听并挑一条作为口播；选好后可以继续转写、按口播分镜。</p>
+        <textarea id="ttsText" rows="4" placeholder="输入口播文案，或者点「从文案.md 填入」…"></textarea>
+        <div id="ttsVoiceList" class="voice-options"></div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn small" id="ttsFillCopyBtn" type="button">从文案.md 填入</button>
+          <select id="ttsRate" style="max-width:120px">
+            <option value="-10%">慢速</option>
+            <option value="+0%" selected>正常</option>
+            <option value="+10%">稍快</option>
+          </select>
+          <button class="btn primary" id="ttsGenerateBtn" type="button">生成试听</button>
+          <span id="ttsStatus" class="hint"></span>
+        </div>
+        <div id="ttsCandidates" class="tts-candidates"></div>
+      </div>
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-head"><h3>1. 录一段口播</h3></div>
+          <div class="recorder">
+            <button class="btn" id="recordBtn" type="button">开始录音</button>
+            <span id="recordStatus" class="muted">未开始</span>
+          </div>
+          <div class="divider">或上传音频</div>
+          <input type="file" id="audioFile" accept="audio/*">
+          <button class="btn primary" id="uploadAudioBtn" type="button">上传并转写</button>
+          <p class="hint">音频只保存在本地 <code>04_声音/声音样本/</code>。首次转写会下载 Whisper 模型。</p>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>2. 转写与分镜</h3></div>
+          <div id="voiceStatus" class="muted">等待上传口播。</div>
+          <pre id="transcriptBox" class="transcript">（转写结果会显示在这里）</pre>
+          <div class="row">
+            <button class="btn" id="transcribeBtn" type="button">重新转写</button>
+            <button class="btn primary" id="voicePlanBtn" type="button">按口播生成分镜</button>
+          </div>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:14px">
+        <div class="panel-head"><h3>3. 口播段落</h3></div>
+        <div id="segmentList" class="segment-list muted">还没有转写段落。</div>
+      </div>
+    </section>
+
+    <section id="tab-images" class="tab-panel">
+      <div class="section-head">
+        <div>
+          <div class="kicker">IMAGE QUEUE</div>
+          <h2>图片队列</h2>
+          <p class="muted">Codex 额度可用时会自动出图；没有额度时，点每张卡片的「复制提示词」，去 ChatGPT 生成后直接上传回填（也可以放进 <code>02_图片/待生成/</code> 再扫描）。</p>
+        </div>
+        <button class="btn" id="scanImagesBtn" type="button">扫描待生成目录</button>
+      </div>
+      <div id="imageQueueNotice" class="callout hidden"></div>
+      <div id="taskList" class="task-list"></div>
+    </section>
+
+    <section id="tab-files" class="tab-panel">
+      <div class="section-head">
+        <div>
+          <div class="kicker">PROJECT FILES</div>
+          <h2>项目文件</h2>
+          <p class="muted">所有素材、提示词、视频和文案都留在本地。视频按「场次_镜头号」一条一个文件夹。</p>
+        </div>
+        <button class="btn" id="refreshFilesBtn" type="button">刷新</button>
+      </div>
+      <div class="files-layout">
+        <div id="fileList" class="file-list"></div>
+        <div id="fileViewer" class="file-viewer">
+          <div class="file-viewer-empty">点击左侧文件查看内容</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-settings" class="tab-panel">
+      <div class="section-head">
+        <div>
+          <div class="kicker">LOCAL STATUS</div>
+          <h2>设置与状态</h2>
+          <p class="muted">API Key 只保存在本机 <code>.env</code>，不会出现在浏览器里。</p>
+        </div>
+        <div class="row">
+          <button class="btn" id="clearCodexQuotaBtn" type="button">清除 Codex 额度限制</button>
+          <button class="btn" id="refreshHealthBtn" type="button">重新检测</button>
+        </div>
+      </div>
+      <div id="healthGrid" class="health-grid"></div>
+      <div class="two-col" style="margin-top:16px">
+        <div class="panel">
+          <div class="panel-head"><h3>导演通道</h3></div>
+          <label class="field-label">优先使用</label>
+          <select id="providerSelect">
+            <option value="auto">自动：Claude 优先，失败用 GPT-6 备用</option>
+            <option value="claude">只用 Claude Code</option>
+            <option value="kedaya">只用 GPT-6 备用</option>
+          </select>
+          <div class="row" style="margin-top:10px">
+            <button class="btn" id="saveProviderBtn" type="button">保存</button>
+            <button class="btn" id="resetSessionBtn" type="button">清空导演会话</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Seedance 连接测试</h3></div>
+          <p class="muted">测试会真实提交一条约 5 秒的视频，可能产生费用。先看报价，再决定。</p>
+          <div class="row">
+            <button class="btn" id="quoteSeedanceBtn" type="button">查看报价</button>
+            <button class="btn danger" id="confirmSeedanceBtn" type="button" disabled>确认测试</button>
+          </div>
+          <div id="seedanceTestResult" class="hint"></div>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:16px">
+        <div class="panel-head"><h3>视频模型</h3></div>
+        <p class="muted">这是整支片子使用的视频引擎。新项目在创建时必须先选；这里可以给当前项目换模型。</p>
+        <div class="provider-options" id="settingsVideoProviders"></div>
+        <div class="row" style="margin-top:12px">
+          <select id="videoProviderSelect" style="min-width:260px"></select>
+          <button class="btn primary" id="saveVideoProviderBtn" type="button">保存到当前项目</button>
+        </div>
+        <div class="divider">MiniMax H3 本地服务</div>
+        <div class="form-row">
+          <div><label class="field-label">接口地址</label><input id="minimaxBase" placeholder="http://127.0.0.1:8000"></div>
+          <div><label class="field-label">模型名</label><input id="minimaxModel" placeholder="MiniMax-H3"></div>
+          <div style="display:flex;align-items:flex-end"><button class="btn" id="saveMinimaxBtn" type="button">保存并测试连接</button></div>
+        </div>
+        <div id="minimaxStatus" class="hint"></div>
+      </div>
+      <div class="panel" style="margin-top:16px">
+        <div class="panel-head"><h3>ComfyUI 本地（MiniMax H3）</h3></div>
+        <p class="muted">工作台启动时自动开启 ComfyUI，关闭时自动停止。需要本机 ComfyUI 和 MiniMax H3 模型；生成时会自动上传首尾帧并提交 H3 工作流。</p>
+        <div class="form-row">
+          <div><label class="field-label">接口地址</label><input id="comfyuiBase" placeholder="http://127.0.0.1:8188"></div>
+          <div><label class="field-label">自动启动</label><select id="comfyuiAutostart"><option value="1">开启</option><option value="0">关闭</option></select></div>
+          <div style="display:flex;align-items:flex-end"><button class="btn primary" id="saveComfyuiBtn" type="button">保存并启动</button></div>
+        </div>
+        <div class="form-row">
+          <div><label class="field-label">宽度</label><input id="comfyuiWidth" type="number" min="64" step="32" value="672"></div>
+          <div><label class="field-label">高度</label><input id="comfyuiHeight" type="number" min="64" step="32" value="384"></div>
+          <div><label class="field-label">帧数</label><input id="comfyuiLength" type="number" min="8" step="4" value="124"></div>
+          <div><label class="field-label">帧率</label><input id="comfyuiFps" type="number" min="1" value="24"></div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="testComfyuiBtn" type="button">检测连接</button>
+        </div>
+        <div id="comfyuiStatus" class="hint"></div>
+      </div>
+      <div class="panel" style="margin-top:16px">
+        <div class="panel-head"><h3>方案 C · 混合（H3 + Blender 2.5D）</h3></div>
+        <p class="muted">大部分镜头用 H3 首尾帧；俯拍、推近、拉远镜头自动转 Blender 2.5D 相机运动，最后统一到 1080p / 30fps。设置不会自动开始生成，由你在项目里启动。</p>
+        <div class="form-row">
+          <div><label class="field-label">镜头路由</label><select id="hybridRoute">
+            <option value="auto">自动：推拉/俯仰 → Blender 2.5D，其余 H3</option>
+            <option value="h3">全部走 H3 首尾帧</option>
+            <option value="blender25d">全部走 Blender 2.5D</option>
+          </select></div>
+          <div><label class="field-label">输出规格</label><select id="hybridUpscale">
+            <option value="1">统一升到 1080p / 30fps</option>
+            <option value="0">保持 H3 原始尺寸</option>
+          </select></div>
+          <div><label class="field-label">深度图</label><select id="hybridUseDepth">
+            <option value="1">有 参考图/深度.png 时使用</option>
+            <option value="0">不使用深度图</option>
+          </select></div>
+        </div>
+        <label class="field-label">按镜头覆盖（JSON，可选）</label>
+        <textarea id="hybridShots" rows="3" placeholder='{"S01":"h3","S03":"blender25d"}'></textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="btn primary" id="saveHybridBtn" type="button">保存方案 C 设置</button>
+          <span id="hybridStatus" class="hint"></span>
+        </div>
+        <p class="hint">Blender 2.5D 读取 03_视频/{镜头}/参考图/首帧.png，生成 assets/_hybrid/{镜头}.blend 再渲染；可选 参考图/深度.png 产生真实视差。已有旧视频会被跳过，重做前先删除 03_视频 下的 视频_S0x.mp4。</p>
+      </div>
+      <div class="panel" style="margin-top:16px">
+        <div class="panel-head"><h3>Blender 5.3 渲染</h3></div>
+        <p class="muted">用你 <code>D:\dma\ai学习\bland</code> 里的 .blend 或已渲染帧出片。先保存设置，再测试渲染。</p>
+        <div class="form-row">
+          <div><label class="field-label">Blender 可执行文件</label><input id="blenderExe"></div>
+          <div><label class="field-label">项目根目录</label><input id="blenderProject"></div>
+          <div><label class="field-label">默认 .blend</label><input id="blenderBlend" list="blenderBlendList"><datalist id="blenderBlendList"></datalist></div>
+        </div>
+        <div class="form-row">
+          <div><label class="field-label">运行模式</label><select id="blenderExecMode"><option value="auto">自动：能连 MCP 就实时，否则无头</option><option value="realtime">实时模式：Blender 开着，Codex 走 MCP</option><option value="headless">无头模式：Blender 关着，run_in_blender.py</option></select></div>
+          <div><label class="field-label">当前生效</label><div id="blenderEffectiveMode" class="hint">—</div></div>
+          <div style="display:flex;align-items:flex-end"><button class="btn" id="testBlenderMcpBtn" type="button">检测 MCP</button></div>
+        </div>
+        <div class="form-row">
+          <div><label class="field-label">模式</label><select id="blenderMode"><option value="render">渲染 .blend</option><option value="frames">使用已渲染帧</option></select></div>
+          <div><label class="field-label">已渲染帧目录</label><input id="blenderFramesDir"></div>
+          <div><label class="field-label">相机（可选）</label><input id="blenderCamera"></div>
+        </div>
+        <div class="form-row">
+          <div><label class="field-label">引擎</label><select id="blenderEngine"><option>cycles</option><option>eevee</option><option>workbench</option></select></div>
+          <div><label class="field-label">采样</label><input id="blenderSamples" type="number" min="0" value="64"></div>
+          <div><label class="field-label">分辨率</label><input id="blenderRes" placeholder="1920x1080"></div>
+        </div>
+        <div class="form-row">
+          <div><label class="field-label">帧率</label><input id="blenderFps" type="number" min="1" value="24"></div>
+          <div><label class="field-label">起始帧</label><input id="blenderStart" type="number" value="1"></div>
+          <div><label class="field-label">结束帧</label><input id="blenderEnd" type="number" value="48"></div>
+        </div>
+        <label class="field-label">按镜头覆盖（JSON，可选）</label>
+        <textarea id="blenderShots" rows="4" placeholder='{"S01": {"mode":"frames","frames_dir":"output/anim_test"}}'></textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="saveBlenderBtn" type="button">保存 Blender 设置</button>
+          <button class="btn" id="testBlenderBtn" type="button">测试渲染一帧（免费）</button>
+        </div>
+        <div id="blenderStatus" class="hint"></div>
+        <p class="hint">实时模式需要 Blender 开着，并在 N 面板 → MCP for Blender → Start MCP Server；Codex 侧需已注册 blender MCP server。无头模式直接用 run_in_blender.py。最终视频渲染仍统一走 tools/render_blend.py。</p>
+      </div>
+    </section>
+
+    <section id="tab-sop" class="tab-panel">
+      <iframe class="sop-frame" src="/static/sop.html" title="SOP 手册"></iframe>
+    </section>
+  </main>
+</div>
+
+<div id="modal" class="modal hidden">
+  <div class="modal-card">
+    <div class="panel-head">
+      <h3>新建项目</h3>
+      <button class="icon-btn" id="closeModal" type="button" aria-label="关闭">×</button>
+    </div>
+    <form id="createForm">
+      <label class="field-label">片名</label>
+      <input id="fTitle" required placeholder="例如：雨夜便利店">
+      <label class="field-label">最初的想法</label>
+      <textarea id="fIdea" rows="3" placeholder="一句话，或者一段初步剧情。不用写完整，导演会和你聊。"></textarea>
+      <div class="form-row">
+        <div><label class="field-label">片长（秒）</label><input id="fDuration" type="number" min="3" value="30"></div>
+        <div><label class="field-label">画幅</label><select id="fAspect"><option>16:9</option><option>9:16</option><option>1:1</option></select></div>
+        <div><label class="field-label">预算（元）</label><input id="fBudget" type="number" min="0" step="1" value="50"></div>
+      </div>
+      <label class="field-label">画风偏好（可选）</label>
+      <input id="fStyle" placeholder="例如：干净的 2D 手绘、低饱和写实">
+      <label class="field-label">导演通道</label>
+      <select id="fProvider">
+        <option value="auto">自动（Claude 优先，GPT-6 备用）</option>
+        <option value="claude">Claude Code</option>
+        <option value="kedaya">GPT-6 备用</option>
+      </select>
+      <label class="field-label">视频模型（必须先选）</label>
+      <select id="fVideoProvider" required>
+        <option value="">请选择视频模型…</option>
+        <option value="hybrid_c">方案 C · 混合（H3 + Blender 2.5D）· 免费</option>
+        <option value="comfyui_local">ComfyUI 本地（MiniMax H3）· 免费</option>
+        <option value="minimax_local">MiniMax H3 本地 · 免费</option>
+        <option value="blender">Blender 5.3 本地渲染 · 免费</option>
+        <option value="codex_code">Codex 代码渲染 · 免费</option>
+        <option value="seedance">Seedance 2.5 云端 · ¥1.5/秒</option>
+      </select>
+      <p class="hint">先选视频模型，才能开始创作。之后也可以在「设置与状态」里改。</p>
+      <div class="modal-actions">
+        <button class="btn" type="button" id="cancelCreate">取消</button>
+        <button class="btn primary" type="submit">创建项目</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="preview" class="modal hidden">
+  <div class="modal-card preview-card">
+    <div class="panel-head">
+      <h3 id="previewTitle">预览</h3>
+      <button class="icon-btn" id="closePreview" type="button" aria-label="关闭">×</button>
+    </div>
+    <div id="previewBody" class="preview-body"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
