@@ -38,6 +38,9 @@ ai-video-studio/frontend/dist/
 **/test-results/
 **/playwright-report/
 bland/output/
+bland/assets/_hybrid/
+*.blend1
+*.blend2
 
 # Backups, archives and large reference media
 _backup_*/
